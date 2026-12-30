@@ -141,7 +141,7 @@ docs/               # 설치/운영 문서
   <deploy-dir>/src/scripts/deploy-gpu.sh <deploy-dir> <commit>            # 약 10분 + 스캔
   <deploy-dir>/src/scripts/deploy-gpu.sh <deploy-dir> <commit> --migrate  # 마이그레이션 있는 커밋
   ```
-- **취약점 게이트**([scripts/predeploy-scan.sh](scripts/predeploy-scan.sh)): lock 파일 pip-audit + 빌드된 이미지 Trivy(수정 가능한 HIGH/CRITICAL, OS·GPU 단계 파이썬 패키지 포함) + 이미지 시크릿 스캔. 하나라도 걸리면 **운영 컨테이너는 손대지 않고 중단**. 수용할 항목은 사유·재검토일과 함께 [.trivyignore](.trivyignore)에, 긴급 시 `ALLOW_VULNS="사유"`(출력에 남음). OS 패키지 문제는 `--pull` 재빌드, 파이썬은 `scripts/lock-deps.sh --upgrade`. GHCR 게시(`docker.yml`)도 같은 게이트를 통과해야 push.
+- **취약점 게이트**([scripts/predeploy-scan.sh](scripts/predeploy-scan.sh)): lock 파일 pip-audit + 빌드된 이미지 Trivy(수정 가능한 HIGH/CRITICAL, OS·GPU 단계 파이썬 패키지 포함) + 이미지 시크릿 스캔. 하나라도 걸리면 **운영 컨테이너는 손대지 않고 중단**. 수용할 항목은 사유·재검토일과 함께 [.trivyignore](.trivyignore)에(Trivy·pip-audit 공용, pip-audit는 [scripts/audit-lock.sh](scripts/audit-lock.sh)가 읽음), 긴급 시 `ALLOW_VULNS="사유"`(출력에 남음). OS 패키지 문제는 `--pull` 재빌드, 파이썬은 `scripts/lock-deps.sh --upgrade`. GHCR 게시(`docker.yml`)도 같은 게이트를 통과해야 push.
 - 스크립트를 못 쓰는 상황의 수동 절차: `src`에서 checkout → `docker build --pull --target gpu --label org.opencontainers.image.revision=<commit> -t myphotos:gpu-<commit> src` → **`src/scripts/predeploy-scan.sh myphotos:gpu-<commit>` 통과 확인** → `cp .env .env.bak-<이전>` → `.env`의 `IMAGE` 교체 → `docker compose up -d` → `./status.sh`.
 - 확인: 세 컨테이너의 `docker inspect -f '{{.Config.Image}}'`가 새 태그인지, `running as uid=… groups=…`(보조 그룹 포함), healthz 200, 정적 셸을 바꿨다면 `curl …/sw.js`의 `VERSION`. 브라우저는 강력 새로고침.
 - **롤백**: `.env`의 `IMAGE`를 이전 태그로 되돌리고(`.env.bak-*`) `docker compose up -d`. 그래서 직전 이미지는 최소 1개 남긴다. 정리는 `docker image rm myphotos:gpu-<오래된>` + `docker builder prune -f`(빌드 캐시 수~20GB).

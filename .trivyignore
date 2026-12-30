@@ -1,4 +1,5 @@
-# Vulnerabilities accepted for deployment by scripts/predeploy-scan.sh.
+# Vulnerabilities accepted by scripts/predeploy-scan.sh and the security-scan
+# workflow. Read by both Trivy and pip-audit (via scripts/audit-lock.sh).
 # One ID per line. Every entry needs a reason and a review date, e.g.:
 #
 #   # libfoo heap overflow — only reachable via X, which we don't use.
@@ -6,3 +7,8 @@
 #   CVE-2026-12345
 #
 # Keep this list short; prefer rebuilding (--pull) or upgrading the lock.
+
+# Pillow ImageMath INT32_MIN / -1 crash (DoS). No fixed release yet (13.0.0 is
+# the latest); the app never uses ImageMath. Drop this once a fix ships.
+# Review by 2027-03-31.
+CVE-2026-137940

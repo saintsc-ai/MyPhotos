@@ -57,7 +57,8 @@ dependencies = [
   # PDF / office. See app/worker/extract_text.py.
   # 6.x: fixes for malicious-PDF infinite loops / memory blowups — the
   # worker parses uploaded PDFs (CVE-2025-55197 and others).
-  "pypdf>=6.0",
+  # 7.2: CVE-2026-150312.
+  "pypdf>=7.2",
   "python-docx>=1.1",
   "openpyxl>=3.1",
   "python-pptx>=0.6.23",

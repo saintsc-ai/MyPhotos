@@ -5,7 +5,8 @@
 #
 # Checks (all run in throwaway containers — the host needs only docker):
 #   1. pip-audit over requirements/docker.lock.txt — any known-vulnerable
-#      locked Python package fails. Fast, runs before the image scan.
+#      locked Python package fails, unless accepted in .trivyignore. Fast,
+#      runs before the image scan.
 #   2. Trivy over the built image — OS packages (ffmpeg / exiftool / libheif,
 #      the parsers that see untrusted files) AND every Python package actually
 #      in the image, including the GPU stage's onnxruntime-gpu / CUDA wheels /
@@ -29,9 +30,13 @@ REPO="$(pwd)"
 fail=0
 
 echo "==> [1/2] pip-audit: requirements/docker.lock.txt"
-if ! docker run --rm -v "$REPO/requirements:/req:ro" "$PY_IMAGE" sh -c \
+if ! docker run --rm \
+    -v "$REPO/requirements:/repo/requirements:ro" \
+    -v "$REPO/scripts/audit-lock.sh:/repo/scripts/audit-lock.sh:ro" \
+    -v "$REPO/.trivyignore:/repo/.trivyignore:ro" \
+    "$PY_IMAGE" sh -c \
     'pip install --quiet --disable-pip-version-check "pip-audit>=2.7" \
-     && pip-audit --require-hashes --disable-pip -r /req/docker.lock.txt'; then
+     && sh /repo/scripts/audit-lock.sh'; then
   echo "!! pip-audit found vulnerable locked packages (fix: scripts/lock-deps.sh --upgrade)"
   fail=1
 fi
